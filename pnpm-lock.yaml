@@ -8,12 +8,24 @@ importers:
 
   .:
     devDependencies:
+      '@deepseek-ai/dsh-loader-smoke':
+        specifier: link:../packages/test-support/loader-smoke
+        version: link:../packages/test-support/loader-smoke
+      '@deepseek-ai/dsh-session-snapshot':
+        specifier: link:../packages/test-support/session-snapshot
+        version: link:../packages/test-support/session-snapshot
       '@types/node':
         specifier: link:../node_modules/@types/node
         version: link:../node_modules/@types/node
+      tsx:
+        specifier: link:../node_modules/tsx
+        version: link:../node_modules/tsx
       typescript:
         specifier: link:../node_modules/typescript
         version: link:../node_modules/typescript
+      yaml:
+        specifier: link:../node_modules/yaml
+        version: link:../node_modules/yaml
 
   bundle:
     dependencies:
@@ -32,6 +44,9 @@ importers:
       '@deepseek-ai/dsh-agent':
         specifier: link:../../../packages/core/agent
         version: link:../../../packages/core/agent
+      '@deepseek-ai/dsh-agent-loop-testkit':
+        specifier: link:../../../packages/test-support/agent-loop-testkit
+        version: link:../../../packages/test-support/agent-loop-testkit
       '@deepseek-ai/dsh-brand':
         specifier: link:../../../packages/util/brand
         version: link:../../../packages/util/brand
@@ -47,6 +62,9 @@ importers:
       '@deepseek-ai/dsh-session-data':
         specifier: link:../../../packages/core/session-data
         version: link:../../../packages/core/session-data
+      '@deepseek-ai/dsh-session-persistence-jsonl':
+        specifier: link:../../../packages/session/session-persistence-jsonl
+        version: link:../../../packages/session/session-persistence-jsonl
       '@deepseek-ai/dsh-session-projection':
         specifier: link:../../../packages/session/session-projection
         version: link:../../../packages/session/session-projection
@@ -65,6 +83,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      tsx:
+        specifier: link:../../../node_modules/tsx
+        version: link:../../../node_modules/tsx
       zod:
         specifier: link:../../../node_modules/zod
         version: link:../../../node_modules/zod
@@ -92,9 +113,15 @@ importers:
       '@deepseek-ai/dsh-agent':
         specifier: link:../../../packages/core/agent
         version: link:../../../packages/core/agent
+      '@deepseek-ai/dsh-agent-loop-testkit':
+        specifier: link:../../../packages/test-support/agent-loop-testkit
+        version: link:../../../packages/test-support/agent-loop-testkit
       '@deepseek-ai/dsh-llm':
         specifier: link:../../../packages/llm/llm
         version: link:../../../packages/llm/llm
+      '@deepseek-ai/dsh-session-persistence-jsonl':
+        specifier: link:../../../packages/session/session-persistence-jsonl
+        version: link:../../../packages/session/session-persistence-jsonl
       '@deepseek-ai/dsh-tools':
         specifier: link:../../../packages/core/tools
         version: link:../../../packages/core/tools
@@ -104,3 +131,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      '@dsh-pi/agent-loop-pi':
+        specifier: workspace:*
+        version: link:../agent-loop-pi
+      tsx:
+        specifier: link:../../../node_modules/tsx
+        version: link:../../../node_modules/tsx

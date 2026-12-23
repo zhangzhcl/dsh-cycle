@@ -46,6 +46,9 @@
     "@deepseek-ai/dsh-tools": "link:../../../packages/core/tools",
     "@deepseek-ai/dsh-util-values": "link:../../../packages/util/values",
     "@deepseek-ai/schemastery": "link:../../../vendor/schemastery",
-    "zod": "link:../../../node_modules/zod"
+    "zod": "link:../../../node_modules/zod",
+    "@deepseek-ai/dsh-agent-loop-testkit": "link:../../../packages/test-support/agent-loop-testkit",
+    "@deepseek-ai/dsh-session-persistence-jsonl": "link:../../../packages/session/session-persistence-jsonl",
+    "tsx": "link:../../../node_modules/tsx"
   }
 }

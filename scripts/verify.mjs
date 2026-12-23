@@ -22,6 +22,9 @@ function run(label, command, args, cwd) {
 }
 
 run('typecheck + build (tsc -b)', process.execPath, [resolve(upstream, 'node_modules', 'typescript', 'bin', 'tsc'), '-b'], piRoot)
+for (const project of ['packages/agent-loop-pi/tsconfig.tests.json', 'packages/tool-kit/tsconfig.tests.json']) {
+  run(`typecheck tests (${project})`, process.execPath, [resolve(upstream, 'node_modules', 'typescript', 'bin', 'tsc'), '-p', project], piRoot)
+}
 
 // Compose the tree without booting it and keep the output for inspection.
 const dump = spawnSync(

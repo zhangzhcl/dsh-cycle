@@ -11,13 +11,20 @@
   "scripts": {
     "build": "tsc -b",
     "watch": "tsc -b -w",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p packages/agent-loop-pi/tsconfig.tests.json && tsc -p packages/tool-kit/tsconfig.tests.json",
     "dev": "node scripts/dev.mjs",
-    "verify": "node scripts/verify.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "verify": "node scripts/verify.mjs && pnpm run test && pnpm run smoke",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "node --import tsx/esm --test \"packages/*/tests/*.spec.ts\"",
+    "replay": "node scripts/replay.mjs",
+    "oracle": "node scripts/replay.mjs"
   },
   "devDependencies": {
     "@types/node": "link:../node_modules/@types/node",
-    "typescript": "link:../node_modules/typescript"
+    "typescript": "link:../node_modules/typescript",
+    "tsx": "link:../node_modules/tsx",
+    "@deepseek-ai/dsh-session-snapshot": "link:../packages/test-support/session-snapshot",
+    "@deepseek-ai/dsh-loader-smoke": "link:../packages/test-support/loader-smoke",
+    "yaml": "link:../node_modules/yaml"
   }
 }

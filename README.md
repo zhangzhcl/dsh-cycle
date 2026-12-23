@@ -15,8 +15,10 @@ pi 风格的 DeepSeek Harness：一个两层 turn/step 循环的 agent driver，
 | `profile/pi.cordis.yml` | 开发用 overlay（`--patch`），替换 loop、禁用工具包、插入插件 |
 | `profile/smoke.cordis.yml` | 仅开发用：把默认模型路由到 mock，配合 `pnpm smoke` |
 | `scripts/dev.mjs` | 从上游目录启动 `dsh`，自动带上 overlay |
-| `scripts/verify.mjs` | 上游同步后的兼容性检查：typecheck + `--dump-config` 核对插件树 |
+| `scripts/verify.mjs` | 上游同步后的兼容性检查：typecheck（含测试）+ `--dump-config` 核对插件树；`pnpm verify` 再接单元测试与冒烟 |
 | `scripts/smoke.mjs` | 无 key 端到端冒烟：headless 跑一轮含工具调用的完整 turn |
+| `scripts/replay.mjs` | 兼容性 oracle：同一录制场景分别用上游 driver 和本 driver 回放，对比持久化事件序列 |
+| `packages/*/tests/*.spec.ts` | `node:test` 行为测试（driver 9 项、tool-kit 6 项） |
 
 ## 依赖如何对齐上游
 
@@ -47,12 +49,11 @@ pnpm run build:artifacts
 
 cd dsh-pi
 pnpm install                                   # link: 不需要改版本号
-pnpm verify                                    # tsc -b + --dump-config 核对
-pnpm smoke                                     # 无 key 跑一轮完整 turn
+pnpm verify                                    # typecheck + 组合树核对 + 单元测试 + 冒烟
+pnpm oracle                                    # 录制回放对照上游 driver（约 3 分钟）
 ```
 
-`verify` 通过即表示不需要改代码。需要改代码只有一种情况：driver 依赖的 seam 接口变了，
-`verify` 的 typecheck 会直接指出；`--dump-config` 若报某个 patch id 不存在，说明上游重命名了该行。
+`verify` 通过即表示不需要改代码；`oracle` 通过表示本 driver 与同版本上游 driver 在录制场景上产出完全一致的事件序列。需要改代码只有一种情况：driver 依赖的 seam 接口变了，`verify` 的 typecheck 会直接指出；`--dump-config` 若报某个 patch id 不存在，说明上游重命名了该行。
 
 注意：上游目录永远 `git clean -fd`，不要带 `-x`，否则会把本目录一起删掉。本目录通过上游
 `.git/info/exclude` 排除，上游 `git status` 保持干净。
@@ -63,9 +64,18 @@ pnpm smoke                                     # 无 key 跑一轮完整 turn
 用户在 Web 或 Desktop 的 Plugins 页安装（npm / git / 本地目录）后启用即可，不需要重新打包 Desktop。
 发布前把 `workspace:*` 解析为版本号由 pnpm 发布流程完成。
 
+## 测试与 oracle
+
+- `pnpm test`（`node --test`，经 tsx 加载测试文件，被测代码走构建产物 `lib/`）
+  - driver：单轮文本事件序列、工具往返与下一次请求可见结果、steer 在下一个 step 边界进入、followup 开启第二轮、取消保留已流出文本并以 `aborted` 结束、`agent/pre-step` 拒绝时以 `blocked` 关闭、模型失败以 `error` 结束并记 `assistant/attempt`、JSONL 持久化后 resume 续写并保持轮次编号、dispose 下线 agent
+  - tool-kit：`defineSimpleTool` 的定义/执行/渲染/并发/超时/`isError`/参数校验，`jsonSchema()` 转换与拒绝，`ToolKit` 对 agent 隐藏 deny 工具且模型请求的 tools 不含它
+- `pnpm smoke`：真实 `dsh --profile headless` + mock 路由，完成含工具调用的两步 turn
+- `pnpm oracle`：取 `snapshots/session` 的录制场景，用 `dsh-llm-replay` 分别驱动上游 driver 与本 driver，比较两者产出的会话日志。默认 6 个场景（text-turn、tool-call-turn、complete-prompt-in-history、bash-tool-turn、deepseek-content-refusal、deepseek-messages-empty-text-history），结果为事件类型序列**完全一致**、轮次结束原因一致、结构不变量成立
+
+测试通过 `lib/` 加载被测代码，所以 `pnpm test` 依赖先前的 `tsc -b`（`pnpm verify` 已包含）。原因是 Cordis 的 `FiberState` 是 `const enum`，只能由 `tsc` 内联，经 tsx 直接加载 `src/` 会保留运行时导入而失败。
 ## driver 做了什么、没做什么
 
-已实现并通过冒烟：
+已实现并通过单元测试、冒烟与回放 oracle：
 
 - `AgentFactory.start`：`create` / `resume` / `data` 三种来源，Session 准备、scope、registry 进入与发布、`agent/created` 串行监听
 - 持久 inbox：`followup` / `steer` / `inject` / `wake` / `cancel`，`agent/inbox/spliced` 投影
@@ -83,5 +93,5 @@ pnpm smoke                                     # 无 key 跑一轮完整 turn
 `inbox.ts`、`assistant-stream.ts`、`runtime-context.ts` 从上游 `packages/core/agent-loop/src` 移植，
 因为上游没有把它们作为公共 API 导出；它们是下游 UI、fork、resume 依赖的持久协议。
 
-尚未覆盖：fork / resume 的专项测试、compaction 触发、subagent 完成通知经 inbox 唤醒、
-用上游 `snapshots/session` 录制做回放对照。
+尚未覆盖：fork（`createFromData` 路径）的专项测试、含子代理的嵌套场景回放、compaction 触发场景、
+用上游 `dsh-agent-loop-testkit` 的录制 fixture 做逐字节对照。

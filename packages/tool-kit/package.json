@@ -30,6 +30,10 @@
     "@deepseek-ai/dsh-llm": "link:../../../packages/llm/llm",
     "@deepseek-ai/dsh-tools": "link:../../../packages/core/tools",
     "@deepseek-ai/dsh-util-values": "link:../../../packages/util/values",
-    "@deepseek-ai/schemastery": "link:../../../vendor/schemastery"
+    "@deepseek-ai/schemastery": "link:../../../vendor/schemastery",
+    "@dsh-pi/agent-loop-pi": "workspace:*",
+    "@deepseek-ai/dsh-agent-loop-testkit": "link:../../../packages/test-support/agent-loop-testkit",
+    "@deepseek-ai/dsh-session-persistence-jsonl": "link:../../../packages/session/session-persistence-jsonl",
+    "tsx": "link:../../../node_modules/tsx"
   }
 }
