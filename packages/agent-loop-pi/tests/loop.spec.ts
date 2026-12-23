@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { assistantTexts, createAgent, eventTypes, events, mountHarness, send, text, turnEndReasons, userTexts, waitForIdle } from './harness.ts'
 import { MockAdapter, textResponse, toolCallResponse } from './mock-adapter.ts'
@@ -255,6 +256,36 @@ describe('pi-style agent loop', () => {
     assert.equal(ctx.agents.get(agent.id), undefined)
     assert.equal(resumedAgentCount(ctx), 0)
     await ctx.fiber.dispose()
+  })
+
+  it('forks from a turn boundary and continues the inherited history', async () => {
+    const root = await tempDir()
+    const adapter = new MockAdapter([textResponse('parent answer'), textResponse('child answer')])
+    const ctx = await mountHarness({ adapter, persistenceRoot: root })
+    try {
+      const parent = await createAgent(ctx, 'fork-parent')
+      send(parent.agent, 'parent prompt')
+      await waitForIdle(ctx, parent.agent)
+      const turnEndSeq = events(parent.agent).filter(event => event.type === 'turn/end').at(-1)?.seq
+      assert.ok(turnEndSeq !== undefined)
+
+      const data = await parent.agent.session.readonlyView().fork('fork-child' as SessionId, { at: turnEndSeq })
+      const child = await ctx.agents.createFromData(data)
+      send(child.agent, 'child prompt')
+      await waitForIdle(ctx, child.agent)
+
+      assert.ok(userTexts(child.agent).includes('parent prompt'))
+      assert.ok(userTexts(child.agent).includes('child prompt'))
+      assert.deepEqual(assistantTexts(child.agent).at(-1), 'child answer')
+      assert.ok(JSON.stringify(adapter.requests[1]?.messages).includes('parent answer'))
+      const childTurns = events(child.agent).filter(event => event.type === 'turn/start').map(event => event.data.turn)
+      assert.deepEqual(childTurns, [1, 2])
+      assert.deepEqual(turnEndReasons(child.agent).at(-1), { kind: 'completed' })
+      await child.dispose()
+      await parent.dispose()
+    } finally {
+      await ctx.fiber.dispose()
+    }
   })
 })
 

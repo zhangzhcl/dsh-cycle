@@ -30,13 +30,13 @@ const upstream = resolve(piRoot, '..')
 const snapshotsRoot = join(upstream, 'snapshots', 'session')
 const dshBin = join(upstream, 'apps', 'cli', 'src', 'bin.ts')
 const tsconfigPath = join(upstream, 'tsconfig.base.json')
-const piOverlay = join(piRoot, 'profile', 'pi.cordis.yml')
+const piOverlay = join(piRoot, 'profile', 'loop-only.cordis.yml')
 
 const args = process.argv.slice(2)
 const verbose = args.includes('--verbose')
 const keep = args.includes('--keep')
 const requested = args.filter(arg => !arg.startsWith('--'))
-const DEFAULT_SCENARIOS = ['text-turn', 'tool-call-turn', 'complete-prompt-in-history', 'bash-tool-turn', 'deepseek-content-refusal', 'deepseek-messages-empty-text-history']
+const DEFAULT_SCENARIOS = ['text-turn', 'tool-call-turn', 'complete-prompt-in-history', 'bash-tool-turn', 'deepseek-content-refusal', 'deepseek-messages-empty-text-history', 'compaction-recovery', 'subagent-multi', 'subagent-agent-preset', 'subagent-model-failure']
 
 /** Events the driver itself authors; titles, context and registry notices are plugin-owned and excluded. */
 const CORE_EVENTS = new Set(['turn/start', 'step/start', 'user/message', 'assistant/message', 'assistant/attempt', 'tool/call', 'tool/result', 'step/end', 'turn/end'])
@@ -144,7 +144,31 @@ async function readManifest(dir) {
   return parseSnapshotManifest(await readFile(path, 'utf8'), path)
 }
 
-/** Run one scenario once and return the persisted parent log. */
+/** Read the header record of a persisted log. */
+function headerOf(log) {
+  return records(log)[0] ?? {}
+}
+
+/**
+ * Role key of a persisted log: `parent`, or `child:<name>` where the name comes
+ * from the parent log's `subagent/catalog` entry for that child id.
+ */
+function roleKeys(logs) {
+  const headers = logs.map(log => ({ log, header: headerOf(log) }))
+  const parent = headers.find(({ header }) => header.parentSession === undefined)
+  const catalog = new Map()
+  for (const event of parent ? records(parent.log) : []) {
+    if (event.type === 'subagent/catalog') catalog.set(event.data?.childId, event.data?.name ?? event.data?.childId)
+  }
+  const keyed = new Map()
+  for (const { log, header } of headers) {
+    if (header.parentSession === undefined) keyed.set('parent', log)
+    else keyed.set(`child:${catalog.get(header.id) ?? header.id}`, log)
+  }
+  return keyed
+}
+
+/** Run one scenario once and return every persisted role log keyed by role. */
 async function runOnce(label, scenario, withPiDriver) {
   const { dir, manifest, fixtureFiles, fixturePath, fixtureLog, task, model } = scenario
   // Same patch layering as the upstream headless snapshot suite; the pi overlay is last.
@@ -196,10 +220,10 @@ async function runOnce(label, scenario, withPiDriver) {
   if (verbose) process.stdout.write(`--- ${label} stdout ---\n${result.stdout}--- ${label} stderr ---\n${result.stderr}`)
   const sessionsRoot = join(cwd, '.dsh', 'sessions')
   const files = latestPersistedSessionPaths(await readdir(sessionsRoot, { recursive: true }))
-  const logs = await Promise.all(files.map(async file => readFile(join(sessionsRoot, file), 'utf8')))
+  const logs = roleKeys(await Promise.all(files.map(async file => readFile(join(sessionsRoot, file), 'utf8'))))
   if (keep) process.stdout.write(`[replay] kept ${label}: ${cwd}\n`)
   else await rm(cwd, { recursive: true, force: true })
-  return logs[0] ?? ''
+  return logs
 }
 
 async function main() {
@@ -231,31 +255,48 @@ async function main() {
     const scenario = { name, dir, manifest, fixtureFiles, fixturePath, fixtureLog, task, model: modelFromSession(fixtureLog) }
     process.stdout.write(`[replay] ${name}: ${fixtureFiles.length} role(s), model ${scenario.model?.provider ?? '?'}/${scenario.model?.model ?? '?'}\n`)
 
-    let baselineLog
-    let piLog
+    let baselineLogs
+    let piLogs
     try {
-      baselineLog = await runOnce('baseline', scenario, false)
-      piLog = await runOnce('pi', scenario, true)
+      baselineLogs = await runOnce('baseline', scenario, false)
+      piLogs = await runOnce('pi', scenario, true)
     } catch (error) {
       failed += 1
       process.stdout.write(`[replay] FAIL ${name}: launch failed\n${String(error).slice(0, 2000)}\n`)
       continue
     }
 
-    const baselineTypes = typeSequence(baselineLog)
-    const piTypes = typeSequence(piLog)
-    const baselineCore = coreSequence(baselineLog)
-    const piCore = coreSequence(piLog)
-    const problems = structuralProblems(piLog)
-    const reasonEqual = JSON.stringify(lastTurnReason(baselineLog)) === JSON.stringify(lastTurnReason(piLog))
-    const assistantEqual = baselineTypes.filter(type => type === 'assistant/message').length === piTypes.filter(type => type === 'assistant/message').length
-    const exact = JSON.stringify(baselineTypes) === JSON.stringify(piTypes)
-    const core = JSON.stringify(baselineCore) === JSON.stringify(piCore)
-    const ok = problems.length === 0 && reasonEqual && assistantEqual && core
-    process.stdout.write(`[replay] ${ok ? 'ok  ' : 'FAIL'} ${name}: vs upstream driver core=${core} exact=${exact} reason=${reasonEqual ? 'same' : 'DIFFERENT'} structural=${problems.length === 0 ? 'ok' : problems.join('; ')}\n`)
-    process.stdout.write(`        vs recording: core=${JSON.stringify(coreSequence(fixtureLog)) === JSON.stringify(piCore)}\n`)
-    if (!exact) process.stdout.write(`        full-sequence divergence ${firstDivergence(baselineTypes, piTypes)}\n`)
-    if (!core) process.stdout.write(`        CORE divergence ${firstDivergence(baselineCore, piCore)}\n`)
+    const roles = [...new Set([...baselineLogs.keys(), ...piLogs.keys()])].sort()
+    const report = []
+    let ok = true
+    for (const role of roles) {
+      const baselineLog = baselineLogs.get(role)
+      const piLog = piLogs.get(role)
+      if (baselineLog === undefined || piLog === undefined) {
+        ok = false
+        report.push(`${role}: missing ${baselineLog === undefined ? 'baseline' : 'pi'} log`)
+        continue
+      }
+      const baselineTypes = typeSequence(baselineLog)
+      const piTypes = typeSequence(piLog)
+      const baselineCore = coreSequence(baselineLog)
+      const piCore = coreSequence(piLog)
+      const problems = structuralProblems(piLog)
+      const reasonEqual = JSON.stringify(lastTurnReason(baselineLog)) === JSON.stringify(lastTurnReason(piLog))
+      const assistantEqual = baselineTypes.filter(type => type === 'assistant/message').length === piTypes.filter(type => type === 'assistant/message').length
+      const exact = JSON.stringify(baselineTypes) === JSON.stringify(piTypes)
+      const core = JSON.stringify(baselineCore) === JSON.stringify(piCore)
+      const roleOk = problems.length === 0 && reasonEqual && assistantEqual && core
+      ok &&= roleOk
+      const fixtureCore = role === 'parent' ? ` recording-core=${JSON.stringify(coreSequence(fixtureLog)) === JSON.stringify(piCore)}` : ''
+      report.push(`${roleOk ? 'ok  ' : 'FAIL'} ${role}: core=${core} exact=${exact} reason=${reasonEqual ? 'same' : 'DIFFERENT'} structural=${problems.length === 0 ? 'ok' : problems.join('; ')}${fixtureCore}`)
+      if (!exact) report.push(`        full-sequence divergence ${firstDivergence(baselineTypes, piTypes)}`)
+      if (!core) report.push(`        CORE divergence ${firstDivergence(baselineCore, piCore)}`)
+    }
+    process.stdout.write(`[replay] ${ok ? 'ok  ' : 'FAIL'} ${name}: ${roles.length} role(s) compared
+`)
+    for (const line of report) process.stdout.write(`        ${line}
+`)
     if (!ok) failed += 1
   }
   process.exit(failed === 0 ? 0 : 1)

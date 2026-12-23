@@ -1,0 +1,11 @@
+# Driver-only overlay: replace the loop and change nothing else. Used by the
+# replay oracle so a comparison with the upstream driver isolates the driver
+# from this harness's tool-set changes (pi.cordis.yml).
+- id: agent-loop
+  disabled: true
+
+- insert:
+    - id: agent-loop-pi
+      name: ./../packages/agent-loop-pi/lib/index.js
+      config:
+        maxParallelToolCalls: 10
