@@ -1,0 +1,30 @@
+{
+  "name": "@dsh-pi/bundle",
+  "version": "0.0.1",
+  "description": "DeepSeek Harness bundle: the pi-style agent loop and tool kit in one installable unit.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "dependencies": {
+    "@dsh-pi/agent-loop-pi": "workspace:*",
+    "@dsh-pi/tool-kit": "workspace:*"
+  }
+}

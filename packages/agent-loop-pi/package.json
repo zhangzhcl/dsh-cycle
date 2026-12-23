@@ -1,0 +1,51 @@
+{
+  "name": "@dsh-pi/agent-loop-pi",
+  "version": "0.0.1",
+  "description": "pi-style agent driver for DeepSeek Harness: a two-level turn/step loop registered as the ctx.agents factory, emitting the standard durable session events.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-agent": "*",
+    "@deepseek-ai/dsh-brand": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-scope": "*",
+    "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-session-data": "*",
+    "@deepseek-ai/dsh-session-projection": "*",
+    "@deepseek-ai/dsh-session-store": "*",
+    "@deepseek-ai/dsh-system-prompt": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/dsh-util-values": "*",
+    "@deepseek-ai/schemastery": "*",
+    "zod": "*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "link:../../../vendor/cordis",
+    "@deepseek-ai/dsh-agent": "link:../../../packages/core/agent",
+    "@deepseek-ai/dsh-brand": "link:../../../packages/util/brand",
+    "@deepseek-ai/dsh-llm": "link:../../../packages/llm/llm",
+    "@deepseek-ai/dsh-scope": "link:../../../packages/core/scope",
+    "@deepseek-ai/dsh-session": "link:../../../packages/core/session",
+    "@deepseek-ai/dsh-session-data": "link:../../../packages/core/session-data",
+    "@deepseek-ai/dsh-session-projection": "link:../../../packages/session/session-projection",
+    "@deepseek-ai/dsh-session-store": "link:../../../packages/core/session-store",
+    "@deepseek-ai/dsh-system-prompt": "link:../../../packages/core/system-prompt",
+    "@deepseek-ai/dsh-tools": "link:../../../packages/core/tools",
+    "@deepseek-ai/dsh-util-values": "link:../../../packages/util/values",
+    "@deepseek-ai/schemastery": "link:../../../vendor/schemastery",
+    "zod": "link:../../../node_modules/zod"
+  }
+}

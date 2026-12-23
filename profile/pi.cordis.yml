@@ -1,0 +1,44 @@
+# dsh-pi overlay: apply with `pnpm dsh web --patch dsh-pi/profile/pi.cordis.yml`
+# (run from the upstream root) or copy into a profile's cordis.patch.yml.
+#
+# Rows target bundle entries by `id`. A patch on an existing entry replaces
+# its whole config; `disabled: true` unloads the plugin. `insert` rows add new
+# entries; `./` and `../` names resolve relative to this file, so the tree is
+# movable.
+
+# Replace the upstream driver with the pi-style loop. `ctx.agents.setFactory()`
+# is a singleton slot, so exactly one of the two must be active.
+- id: agent-loop
+  disabled: true
+
+# Narrow the model-visible tool set towards pi's eight tools. Packages whose
+# tools are pure noise for this profile are unloaded; the rest are hidden per
+# agent by tool-kit below, which keeps their runtime services available.
+- id: tool-agent-team
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-goal
+  disabled: true
+
+- insert:
+    - id: agent-loop-pi
+      name: ./../packages/agent-loop-pi/lib/index.js
+      config:
+        # 1 selects serial tool execution, like pi's `toolExecution: "sequential"`.
+        maxParallelToolCalls: 10
+    - id: tool-kit
+      name: ./../packages/tool-kit/lib/index.js
+      config:
+        # Hidden from the model; subagent spawning (`subagent`, `subagent_fork`)
+        # and the automatic completion notices keep working.
+        deny:
+          - todo_write
+          - skill
+          - web_fetch
+          - web_search
+          - list_subagent_models
+          - interrupt_agent
+          - list_agents
+          - send_message
+          - wait_agent

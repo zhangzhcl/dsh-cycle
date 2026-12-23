@@ -1,0 +1,106 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@types/node':
+        specifier: link:../node_modules/@types/node
+        version: link:../node_modules/@types/node
+      typescript:
+        specifier: link:../node_modules/typescript
+        version: link:../node_modules/typescript
+
+  bundle:
+    dependencies:
+      '@dsh-pi/agent-loop-pi':
+        specifier: workspace:*
+        version: link:../packages/agent-loop-pi
+      '@dsh-pi/tool-kit':
+        specifier: workspace:*
+        version: link:../packages/tool-kit
+
+  packages/agent-loop-pi:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: link:../../../vendor/cordis
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-agent':
+        specifier: link:../../../packages/core/agent
+        version: link:../../../packages/core/agent
+      '@deepseek-ai/dsh-brand':
+        specifier: link:../../../packages/util/brand
+        version: link:../../../packages/util/brand
+      '@deepseek-ai/dsh-llm':
+        specifier: link:../../../packages/llm/llm
+        version: link:../../../packages/llm/llm
+      '@deepseek-ai/dsh-scope':
+        specifier: link:../../../packages/core/scope
+        version: link:../../../packages/core/scope
+      '@deepseek-ai/dsh-session':
+        specifier: link:../../../packages/core/session
+        version: link:../../../packages/core/session
+      '@deepseek-ai/dsh-session-data':
+        specifier: link:../../../packages/core/session-data
+        version: link:../../../packages/core/session-data
+      '@deepseek-ai/dsh-session-projection':
+        specifier: link:../../../packages/session/session-projection
+        version: link:../../../packages/session/session-projection
+      '@deepseek-ai/dsh-session-store':
+        specifier: link:../../../packages/core/session-store
+        version: link:../../../packages/core/session-store
+      '@deepseek-ai/dsh-system-prompt':
+        specifier: link:../../../packages/core/system-prompt
+        version: link:../../../packages/core/system-prompt
+      '@deepseek-ai/dsh-tools':
+        specifier: link:../../../packages/core/tools
+        version: link:../../../packages/core/tools
+      '@deepseek-ai/dsh-util-values':
+        specifier: link:../../../packages/util/values
+        version: link:../../../packages/util/values
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: link:../../../node_modules/zod
+        version: link:../../../node_modules/zod
+
+  packages/llm-mock-tools:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: link:../../../vendor/cordis
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-brand':
+        specifier: link:../../../packages/util/brand
+        version: link:../../../packages/util/brand
+      '@deepseek-ai/dsh-llm':
+        specifier: link:../../../packages/llm/llm
+        version: link:../../../packages/llm/llm
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+
+  packages/tool-kit:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: link:../../../vendor/cordis
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-agent':
+        specifier: link:../../../packages/core/agent
+        version: link:../../../packages/core/agent
+      '@deepseek-ai/dsh-llm':
+        specifier: link:../../../packages/llm/llm
+        version: link:../../../packages/llm/llm
+      '@deepseek-ai/dsh-tools':
+        specifier: link:../../../packages/core/tools
+        version: link:../../../packages/core/tools
+      '@deepseek-ai/dsh-util-values':
+        specifier: link:../../../packages/util/values
+        version: link:../../../packages/util/values
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery

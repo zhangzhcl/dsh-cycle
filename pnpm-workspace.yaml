@@ -1,0 +1,5 @@
+# dsh-pi is its own pnpm workspace root so that `pnpm install` here never
+# resolves to the enclosing deepseek-harness workspace.
+packages:
+  - packages/*
+  - bundle

@@ -1,0 +1,18 @@
+# Keyless smoke overlay for the pi-style driver. Layered on top of
+# pi.cordis.yml it routes the default model to a dev-only mock adapter whose
+# first call requests one `read` tool call, so one headless task exercises a
+# full two-step turn (tool call, tool result, final answer) without a provider
+# key or network.
+#
+#   node scripts/smoke.mjs
+- id: agent-default-model
+  config:
+    provider: mock-tools
+    model: mock
+
+- insert:
+    - id: llm-mock-tools
+      name: ./../packages/llm-mock-tools/lib/index.js
+      config:
+        reply: "dsh-pi smoke: the pi-style loop completed a tool round trip."
+        filePath: package.json

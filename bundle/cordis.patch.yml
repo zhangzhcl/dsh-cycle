@@ -1,0 +1,39 @@
+# @dsh-pi/bundle - layered over dsh-base by a profile that lists this bundle.
+# Rows address base entries by id; `disabled: true` unloads the plugin, and a
+# patch on an existing entry replaces its whole config.
+
+# Replace the upstream driver with the pi-style loop. `ctx.agents.setFactory()`
+# is a singleton slot, so exactly one of the two must be active.
+- id: agent-loop
+  disabled: true
+
+# Packages whose tools are pure noise for this harness are unloaded; their
+# runtime services (jobs runtime, goals, agent teams) stay available to the UI.
+- id: tool-agent-team
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-goal
+  disabled: true
+
+- insert:
+    - id: agent-loop-pi
+      name: '@dsh-pi/agent-loop-pi'
+      config:
+        # 1 selects serial tool execution, like pi's `toolExecution: "sequential"`.
+        maxParallelToolCalls: 10
+    - id: tool-kit
+      name: '@dsh-pi/tool-kit'
+      config:
+        # Hidden from the model; subagent spawning (`subagent`, `subagent_fork`)
+        # and the automatic completion notices keep working.
+        deny:
+          - todo_write
+          - skill
+          - web_fetch
+          - web_search
+          - list_subagent_models
+          - interrupt_agent
+          - list_agents
+          - send_message
+          - wait_agent

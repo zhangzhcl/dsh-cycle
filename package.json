@@ -1,0 +1,23 @@
+{
+  "name": "@dsh-pi/root",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "pi-style agent driver and tool kit for DeepSeek Harness; lives beside the upstream checkout and never modifies it",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w",
+    "typecheck": "tsc -b",
+    "dev": "node scripts/dev.mjs",
+    "verify": "node scripts/verify.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "link:../node_modules/@types/node",
+    "typescript": "link:../node_modules/typescript"
+  }
+}

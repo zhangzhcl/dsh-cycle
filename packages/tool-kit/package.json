@@ -1,0 +1,35 @@
+{
+  "name": "@dsh-pi/tool-kit",
+  "version": "0.0.1",
+  "description": "pi-style tool authoring for DeepSeek Harness: defineSimpleTool plus a per-agent visible-tool allow list.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-agent": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/dsh-util-values": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "link:../../../vendor/cordis",
+    "@deepseek-ai/dsh-agent": "link:../../../packages/core/agent",
+    "@deepseek-ai/dsh-llm": "link:../../../packages/llm/llm",
+    "@deepseek-ai/dsh-tools": "link:../../../packages/core/tools",
+    "@deepseek-ai/dsh-util-values": "link:../../../packages/util/values",
+    "@deepseek-ai/schemastery": "link:../../../vendor/schemastery"
+  }
+}
