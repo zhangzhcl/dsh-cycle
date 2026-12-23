@@ -17,10 +17,19 @@ const overlay = resolve(piRoot, 'profile', 'pi.cordis.yml')
 const forwarded = process.argv.slice(2)
 const appArgs = forwarded.length === 0 ? ['web'] : forwarded
 
+// `--patch` is a launcher option and must precede the app command's own
+// options (`dsh web --no-open --patch x` is rejected as an unknown option),
+// so it goes right after the subcommand or the `--profile <name>` pair.
+const withPatch = appArgs[0] === '--profile'
+  ? [appArgs[0], appArgs[1], '--patch', overlay, ...appArgs.slice(2)]
+  : appArgs[0]?.startsWith('-') === false
+    ? [appArgs[0], '--patch', overlay, ...appArgs.slice(1)]
+    : ['--patch', overlay, ...appArgs]
+
 // Same source launch as the upstream `start:web` script.
 const child = spawn(
   process.execPath,
-  ['--import', 'tsx/esm', 'apps/cli/src/bin.ts', ...appArgs, '--patch', overlay],
+  ['--import', 'tsx/esm', 'apps/cli/src/bin.ts', ...withPatch],
   { cwd: upstream, stdio: 'inherit' },
 )
 

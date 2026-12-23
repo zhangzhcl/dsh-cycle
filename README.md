@@ -35,6 +35,7 @@ cd dsh-pi && pnpm run watch
 
 # 终端 2：启动上游启动器，带 overlay
 cd dsh-pi && pnpm dev                       # dsh web --patch profile/pi.cordis.yml
+pnpm dev -- web --no-open                   # 自动把 --patch 放在子命令之后
 pnpm dev -- --profile headless "task"       # 其他 profile 同理
 ```
 
