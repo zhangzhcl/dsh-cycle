@@ -43,6 +43,26 @@ pnpm dev -- --profile headless "task"       # 其他 profile 同理
 
 `dsh-hmr` 的默认监视根是启动目录（上游根），`dsh-cycle/packages/*/lib` 在范围内，重编译后插件自动替换。
 
+### 怎么确认现在跑的是哪个 driver
+
+| 方法 | 操作 | 看到什么即是 dsh-cycle |
+|---|---|---|
+| 启动标记 | 任意方式启动后看 stderr | 一行 `dsh-cycle: agent-loop <版本> active (maxParallelToolCalls=N)`；上游 driver 没有任何对应输出 |
+| 组合树 | `pnpm dev -- web --dump-config`，或对任意启动命令加 `--dump-config` | `- id: agent-loop` 带 `disabled: true`，且存在 `- id: agent-loop-cycle`，行注释标 `patched by ...cycle.cordis.yml` |
+| Web 界面 | Settings -> Plugins | `@deepseek-ai/dsh-agent-loop` 显示禁用，`agent-loop-cycle` 显示已激活 |
+| 进程参数 | 任务管理器或 `Get-CimInstance Win32_Process` 看 dsh 进程命令行 | 含 `--patch ...cycle.cordis.yml` |
+
+会话日志无法区分：两个 driver 写出的事件序列按设计完全一致（oracle 的判据）。
+
+### 命令一览
+
+| 目的 | 命令 | DSH_HOME |
+|---|---|---|
+| dsh-cycle 开发启动（构建 + 启动） | `dsh-cycle` 目录下 `pnpm dev` | 默认 `~/.dsh-dev` |
+| dsh-cycle 其他 profile | `pnpm dev -- --profile headless "task"` | 默认 `~/.dsh-dev` |
+| 上游原版从源码启动 | 上游根目录 `$env:DSH_HOME="$env:USERPROFILE.dsh-dev"; pnpm dsh web` | 显式指定，避免写 `~/.dsh` |
+| 桌面版 | 开始菜单 DeepSeek Harness | `~/.dsh`，永远是上游 driver，dsh-cycle 未安装进去 |
+
 ## 跟随上游
 
 ```sh

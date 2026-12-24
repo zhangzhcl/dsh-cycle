@@ -6,6 +6,7 @@
  * @module @dsh-cycle/agent-loop
  */
 
+import { readFileSync } from 'node:fs'
 import { Context, FiberState, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {
@@ -34,6 +35,9 @@ const INACTIVE_STATES: ReadonlySet<FiberState> = new Set([
   FiberState.DISPOSED,
   FiberState.FAILED,
 ])
+
+/** Published version of this package, read from its own manifest for the startup log line. */
+const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
 /** Default maximum parallel-safe tool calls in flight per step; `1` is serial. */
 export const DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10
@@ -189,6 +193,13 @@ export class AgentLoopCycle extends Service {
     this.modelProjectionHandle = await ctx.sessionProjections.register(modelSelectionProjectionDefinition)
     this.inboxProjectionHandle = await ctx.sessionProjections.register(inboxProjectionDefinition)
     ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoopCycle.setFactory()')
+    // Operational marker: the only startup-line difference from the upstream driver.
+    // The default composition mounts no console logger exporter, so this also
+    // goes to stderr directly to be visible in every launch mode.
+    const marker = `dsh-cycle: agent-loop ${VERSION} active (maxParallelToolCalls=${this.config.maxParallelToolCalls})`
+    ctx.logger.info(marker)
+    process.stderr.write(`${marker}
+`)
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
   }
