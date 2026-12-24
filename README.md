@@ -19,7 +19,7 @@ pi 风格的 DeepSeek Harness：一个两层 turn/step 循环的 agent driver，
 | `scripts/smoke.mjs` | 无 key 端到端冒烟：headless 跑一轮含工具调用的完整 turn |
 | `scripts/replay.mjs` | 兼容性 oracle：同一录制场景分别用上游 driver 和本 driver 回放，逐角色对比持久化事件序列 |
 | `profile/loop-only.cordis.yml` | 仅替换 driver 的 overlay，供 oracle 隔离工具集改动 |
-| `packages/*/tests/*.spec.ts` | `node:test` 行为测试（driver 10 项、tool-kit 6 项） |
+| `packages/*/tests/*.spec.ts` | `node:test` 行为测试（driver 11 项、tool-kit 6 项） |
 
 ## 依赖如何对齐上游
 
@@ -52,7 +52,7 @@ pnpm run build:artifacts
 cd dsh-pi
 pnpm install                                   # link: 不需要改版本号
 pnpm verify                                    # typecheck + 组合树核对 + 单元测试 + 冒烟
-pnpm oracle                                    # 录制回放对照上游 driver（约 3 分钟）
+pnpm oracle                                    # 录制回放对照上游 driver（约 15 分钟）
 ```
 
 `verify` 通过即表示不需要改代码；`oracle` 通过表示本 driver 与同版本上游 driver 在录制场景上产出完全一致的事件序列。需要改代码只有一种情况：driver 依赖的 seam 接口变了，`verify` 的 typecheck 会直接指出；`--dump-config` 若报某个 patch id 不存在，说明上游重命名了该行。
@@ -69,10 +69,10 @@ pnpm oracle                                    # 录制回放对照上游 driver
 ## 测试与 oracle
 
 - `pnpm test`（`node --test`，经 tsx 加载测试文件，被测代码走构建产物 `lib/`）
-  - driver（10 项）：单轮文本事件序列、工具往返与下一次请求可见结果、steer 在下一个 step 边界进入、followup 开启第二轮、取消保留已流出文本并以 `aborted` 结束、`agent/pre-step` 拒绝时以 `blocked` 关闭、模型失败以 `error` 结束并记 `assistant/attempt`、JSONL 持久化后 resume 续写并保持轮次编号、dispose 下线 agent、在轮次边界 fork 后继承历史并继续轮次编号
+  - driver（11 项）：单轮文本事件序列、工具往返与下一次请求可见结果、steer 在下一个 step 边界进入、followup 开启第二轮、取消保留已流出文本并以 `aborted` 结束、`agent/pre-step` 拒绝时以 `blocked` 关闭、已弃用的 `agent/request` 监听器可调 controls 但不可换模型路由、模型失败以 `error` 结束并记 `assistant/attempt`、JSONL 持久化后 resume 续写并保持轮次编号、dispose 下线 agent、在轮次边界 fork 后继承历史并继续轮次编号
   - tool-kit：`defineSimpleTool` 的定义/执行/渲染/并发/超时/`isError`/参数校验，`jsonSchema()` 转换与拒绝，`ToolKit` 对 agent 隐藏 deny 工具且模型请求的 tools 不含它
 - `pnpm smoke`：真实 `dsh --profile headless` + mock 路由，完成含工具调用的两步 turn
-- `pnpm oracle`：取 `snapshots/session` 的录制场景，用 `dsh-llm-replay` 分别驱动上游 driver 与本 driver，比较两者产出的会话日志。默认 10 个场景（text-turn、tool-call-turn、complete-prompt-in-history、bash-tool-turn、deepseek-content-refusal、deepseek-messages-empty-text-history、compaction-recovery、subagent-multi、subagent-agent-preset、subagent-model-failure），逐角色比较父会话与子代理会话，结果为事件类型序列**完全一致**、轮次结束原因一致、结构不变量成立。oracle 使用 `profile/loop-only.cordis.yml`（只替换 driver），以隔离 `pi.cordis.yml` 里的工具集改动
+- `pnpm oracle`：取 `snapshots/session` 的录制场景，用 `dsh-llm-replay` 分别驱动上游 driver 与本 driver，比较两者产出的会话日志。默认 26 个场景、31 个会话角色，逐角色比较父会话与子代理会话，结果为事件类型序列**完全一致**、轮次结束原因一致、结构不变量成立。覆盖：基础 turn 与工具往返、压缩恢复、子代理（多子、preset、模型失败、max-tokens 截断、深度限制）、上下文注入（agent instructions 预算、Claude Code / Codex 风格 hooks 的 prompt-submit 与 post-tool 注入、host 命名上下文、重复工具提醒、skill 加载、todo 提醒）、工具调用（审批 justification、deferred tools、全部 deferred、PTC 模式）。oracle 使用 `profile/loop-only.cordis.yml`（只替换 driver），以隔离 `pi.cordis.yml` 里的工具集改动；约 15 分钟
 
 测试通过 `lib/` 加载被测代码，所以 `pnpm test` 依赖先前的 `tsc -b`（`pnpm verify` 已包含）。原因是 Cordis 的 `FiberState` 是 `const enum`，只能由 `tsc` 内联，经 tsx 直接加载 `src/` 会保留运行时导入而失败。
 ## driver 做了什么、没做什么
@@ -88,9 +88,10 @@ pnpm oracle                                    # 录制回放对照上游 driver
 
 与上游默认 loop 的差异：
 
-- 不派发已弃用的 `agent/request` waterfall
-- `maxParallelToolCalls` 是普通配置项，不是 volatile
+- `maxParallelToolCalls` 是普通配置项，不是 volatile（上游 Settings 的 agent loop 页编辑的是已禁用的上游行，要改请改 overlay）
 - 服务 key 为 `agentLoopPi`，不占用上游的 `agentLoop`
+
+其余逐行对齐，包括已弃用但仍有监听者的 `agent/request` waterfall（例如 experimental 的 timeline 插件）。
 
 `inbox.ts`、`assistant-stream.ts`、`runtime-context.ts` 从上游 `packages/core/agent-loop/src` 移植，
 因为上游没有把它们作为公共 API 导出；它们是下游 UI、fork、resume 依赖的持久协议。

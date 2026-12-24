@@ -3,8 +3,7 @@
  * where every model request is derived from the session log. The durable event
  * protocol matches the upstream driver so the Web UI, persistence, fork and
  * resume paths keep working. Adapted from upstream
- * `packages/core/agent-loop/src/agent.ts`; the deprecated `agent/request`
- * waterfall is not dispatched.
+ * `packages/core/agent-loop/src/agent.ts`.
  *
  * @module @dsh-pi/agent-loop-pi/agent
  */
@@ -34,7 +33,7 @@ import {
 import { assertNever, deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type { Scope } from '@deepseek-ai/dsh-scope'
 import { createScope } from '@deepseek-ai/dsh-scope'
-import type { RequestContext, Session, SessionId, SessionSeq, TurnEndReason, UserMessage } from '@deepseek-ai/dsh-session'
+import type { EpochHeader, RequestContext, Session, SessionId, SessionSeq, TurnEndReason, UserMessage } from '@deepseek-ai/dsh-session'
 import { ToolCallRecovery } from '@deepseek-ai/dsh-session'
 import { canonicalHeader, headerEquals } from '@deepseek-ai/dsh-session-store'
 import { renderContextSections } from '@deepseek-ai/dsh-system-prompt'
@@ -70,6 +69,15 @@ type PreparedStep =
     /** Entries the step declared; its tool batch executes only these. */
     toolStep: ToolStep
   }
+
+/** Remove adapter-derived values before plugins propose the next request config. */
+function requestProposal(header: EpochHeader): LlmCallConfig {
+  if (header.adapterDefaults === undefined) return header.config
+  const proposal = { ...header.config }
+  if (header.adapterDefaults.reasoningEffort === true) delete proposal.reasoningEffort
+  if (header.adapterDefaults.maxTokens === true) delete proposal.maxTokens
+  return proposal
+}
 
 /**
  * Read the cause `cancel()` passed when aborting a loop-owned signal, copying
@@ -397,7 +405,7 @@ export class PiLoopAgent implements Agent {
     const { assembly } = decision
     let firstAttempt = true
     while (true) {
-      const { config, preparedCall } = await this.prepareRequest(decision.selection, signal)
+      const { config, preparedCall } = await this.prepareRequest(turn, step, decision.selection, signal)
       const currentContext = this.loopCtx.systemPrompt.refreshContext(assembly, {
         ...assembleContextFor(this, signal), modelSelection: decision.selection,
       })
@@ -576,22 +584,44 @@ export class PiLoopAgent implements Agent {
     }
   }
 
-  /** Bind the step's model selection to an adapter before admitting model-visible input. */
+  /** Resolve request config for the step's selection and bind its adapter before admitting model-visible input. */
   private async prepareRequest(
+    turn: number,
+    step: number,
     selection: Readonly<ModelSelection>,
     signal: AbortSignal,
   ): Promise<{ config: LlmCallConfig; preparedCall?: PreparedLlmCall }> {
+    const { session } = this
+
+    // A loop instance seeds output controls from its options until it logs its
+    // own header; later steps re-resolve marked defaults.
     const maxTokens = this.options.maxTokens
-    const seedConfig = deepFreeze(structuredClone({ ...selection, ...maxTokens === undefined ? {} : { maxTokens } }))
+    const persisted: Partial<LlmCallConfig> = this.requestHeaderLogged
+      ? requestProposal(session.requestHeader()!)
+      : maxTokens === undefined ? {} : { maxTokens }
+    const { provider: _provider, model: _model, reasoningEffort: _effort, ...controls } = persisted
+    const seedConfig = deepFreeze(structuredClone({ ...controls, ...selection }))
+    // Deprecated hook, retained so existing listeners keep their per-request control overrides.
+    const proposedConfig = await this.dispatch.waterfall(
+      'agent/request', { turn, step, signal },
+      () => Promise.resolve(seedConfig),
+    )
+    signal.throwIfAborted()
+    if (proposedConfig.provider !== selection.provider || proposedConfig.model !== selection.model) {
+      throw new Error(`agent "${this.id}": agent/request proposed "${proposedConfig.provider}/${proposedConfig.model}" after step preparation fixed "${selection.provider}/${selection.model}"; use agent.model.select() before step preparation`)
+    }
+    if (proposedConfig.reasoningEffort !== selection.reasoningEffort) {
+      throw new Error(`agent "${this.id}": agent/request proposed reasoning effort "${proposedConfig.reasoningEffort ?? 'adapter default'}" after step preparation fixed "${selection.reasoningEffort ?? 'adapter default'}"; use agent.model.select() before step preparation`)
+    }
     let config: LlmCallConfig
     let preparedCall: PreparedLlmCall | undefined
     try {
-      preparedCall = await this.loopCtx.llm.prepareCall(seedConfig, signal)
+      preparedCall = await this.loopCtx.llm.prepareCall(proposedConfig, signal)
       config = preparedCall.config
     } catch (error: unknown) {
       // Middleware may serve an unregistered route; terminal dispatch still requires an adapter.
       if (!(error instanceof LlmError) || error.code !== 'NO_ADAPTER') throw error
-      config = seedConfig
+      config = proposedConfig
     }
     signal.throwIfAborted()
     return { config, ...preparedCall === undefined ? {} : { preparedCall } }

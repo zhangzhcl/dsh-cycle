@@ -36,7 +36,15 @@ const args = process.argv.slice(2)
 const verbose = args.includes('--verbose')
 const keep = args.includes('--keep')
 const requested = args.filter(arg => !arg.startsWith('--'))
-const DEFAULT_SCENARIOS = ['text-turn', 'tool-call-turn', 'complete-prompt-in-history', 'bash-tool-turn', 'deepseek-content-refusal', 'deepseek-messages-empty-text-history', 'compaction-recovery', 'subagent-multi', 'subagent-agent-preset', 'subagent-model-failure']
+const DEFAULT_SCENARIOS = [
+  'text-turn', 'tool-call-turn', 'complete-prompt-in-history', 'bash-tool-turn', 'deepseek-content-refusal', 'deepseek-messages-empty-text-history',
+  // compaction and subagents (parent + child roles)
+  'compaction-recovery', 'subagent-multi', 'subagent-agent-preset', 'subagent-model-failure', 'subagent-max-tokens-partial', 'subagent-depth-context-disabled',
+  // context injection: instructions, hooks, skills, reminders, host context
+  'agent-instructions-budget', 'hook-cc-posttool-context', 'hook-cc-promptsubmit-context', 'hook-codex-posttool-context', 'hook-codex-promptsubmit-context', 'host-named-context', 'repeat-tool-reminder', 'skill-load', 'todo-update-reminder',
+  // tool calling: approvals, deferred tools, PTC
+  'bash-same-mode-empty-justification', 'bash-weaker-mode', 'deepseek-deferred-tools', 'deepseek-all-deferred-tools', 'both-mode-turn', 'repeat-tool-reminder-ptc',
+]
 
 /** Events the driver itself authors; titles, context and registry notices are plugin-owned and excluded. */
 const CORE_EVENTS = new Set(['turn/start', 'step/start', 'user/message', 'assistant/message', 'assistant/attempt', 'tool/call', 'tool/result', 'step/end', 'turn/end'])
@@ -138,6 +146,18 @@ function firstDivergence(expected, actual) {
   return `at ${i}: baseline ${expected.slice(i, i + 5).join(' > ') || '<end>'} | pi ${actual.slice(i, i + 5).join(' > ') || '<end>'}`
 }
 
+/** The scenario directory that owns a composition: its manifest names the composition and it carries cordis.yml. */
+async function compositionOwnerDir(composition) {
+  if (composition === 'default') return join(snapshotsRoot, 'text-turn')
+  for (const entry of await readdir(snapshotsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const dir = join(snapshotsRoot, entry.name)
+    const manifest = await readManifest(dir)
+    if (manifest?.composition === composition && existsSync(join(dir, 'cordis.yml'))) return dir
+  }
+  throw new Error(`no cordis.yml owner for composition ${composition}`)
+}
+
 async function readManifest(dir) {
   const path = join(dir, 'snapshot.yml')
   if (!existsSync(path)) return undefined
@@ -172,7 +192,7 @@ function roleKeys(logs) {
 async function runOnce(label, scenario, withPiDriver) {
   const { dir, manifest, fixtureFiles, fixturePath, fixtureLog, task, model } = scenario
   // Same patch layering as the upstream headless snapshot suite; the pi overlay is last.
-  const compositionOwner = manifest.composition === 'default' ? join(snapshotsRoot, 'text-turn') : join(snapshotsRoot, manifest.composition)
+  const compositionOwner = await compositionOwnerDir(manifest.composition)
   const patchSources = [
     join(snapshotsRoot, 'text-turn', 'cordis.yml'),
     join(compositionOwner, 'cordis.snapshot.yml'),

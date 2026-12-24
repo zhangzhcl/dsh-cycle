@@ -195,6 +195,36 @@ describe('pi-style agent loop', () => {
     }
   })
 
+  it('lets a deprecated agent/request listener adjust request controls but not the model route', async () => {
+    const adapter = new MockAdapter([textResponse('ok')])
+    const ctx = await mountHarness({ adapter })
+    try {
+      ctx.on('agent/request', async (_payload, next) => ({ ...await next(), maxTokens: 4321 }))
+      const { agent } = await createAgent(ctx, 'request-hook')
+      send(agent, 'go')
+      await waitForIdle(ctx, agent)
+      assert.equal(adapter.requests[0]?.maxTokens, 4321)
+      assert.deepEqual(turnEndReasons(agent), [{ kind: 'completed' }])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+
+    const rejecting = new MockAdapter([textResponse('never')])
+    const ctx2 = await mountHarness({ adapter: rejecting })
+    try {
+      ctx2.on('agent/request', async (_payload, next) => ({ ...await next(), provider: 'other-provider' }))
+      const { agent } = await createAgent(ctx2, 'request-hook-route')
+      send(agent, 'go')
+      await waitForIdle(ctx2, agent)
+      const [reason] = turnEndReasons(agent) as [{ kind: string; error?: { message: string } }]
+      assert.equal(reason.kind, 'error')
+      assert.match(reason.error?.message ?? '', /agent\/request proposed/)
+      assert.equal(rejecting.requests.length, 0)
+    } finally {
+      await ctx2.fiber.dispose()
+    }
+  })
+
   it('ends the turn with an error and reports it when the model stream fails', async () => {
     const adapter = new MockAdapter([])
     const ctx = await mountHarness({ adapter })
