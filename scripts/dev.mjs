@@ -7,8 +7,14 @@
 //   pnpm dev -- --profile headless "task"     # other profiles
 //   pnpm dev -- web --no-open --dump-config   # forwarded options
 //   pnpm dev -- --skip-build -- web           # skip the incremental build
+//
+// DSH_HOME defaults to ~/.dsh-dev so a source build never rewrites the product
+// data of an installed Desktop or npm dsh that shares ~/.dsh (the workspace and
+// schedule storage domains are versioned, and an older app refuses a file a
+// newer build rewrote). Set DSH_HOME explicitly to share another home.
 import { spawn, spawnSync } from 'node:child_process'
-import { dirname, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -41,7 +47,7 @@ const withPatch = appArgs[0] === '--profile'
 const child = spawn(
   process.execPath,
   ['--import', 'tsx/esm', 'apps/cli/src/bin.ts', ...withPatch],
-  { cwd: upstream, stdio: 'inherit' },
+  { cwd: upstream, stdio: 'inherit', env: { ...process.env, DSH_HOME: process.env.DSH_HOME ?? join(homedir(), '.dsh-dev') } },
 )
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

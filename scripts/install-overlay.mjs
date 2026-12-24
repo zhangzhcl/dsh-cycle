@@ -18,7 +18,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 const label = resolve(root).split(/[\\/]/).pop() ?? 'harness-overlay'
 const overlayPath = join(root, 'profile', 'cycle.cordis.yml')
-const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh')
+// Same default home as scripts/dev.mjs; see the note there.
+const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh-dev')
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')

@@ -29,6 +29,8 @@ pi 风格的 DeepSeek Harness：一个两层 turn/step 循环的 agent driver，
 
 ## 日常开发
 
+`pnpm dev` 和 `install:overlay` 默认使用独立的 `DSH_HOME=~/.dsh-dev`（可用环境变量覆盖）。原因：已安装的 Desktop 或 npm 版 dsh 与源码构建共享 `~/.dsh` 的产品数据，而 `workspace`、`schedule` 等存储域带版本号，旧版本应用会拒绝新版本改写后的文件（例如 Desktop 0.3.0-rc.3 读不了 0.4.0-alpha.1 写出的 `storages/workspace.json` v3）。首次使用时把旧 home 里的 `profiles/web/cordis.patch.yml`（模型路由配置）和 `.credentials.yaml` 复制到 `~/.dsh-dev` 对应位置即可。
+
 ```sh
 # 终端 1：编译自己的包（tsc -b -w 产出 lib/）
 cd dsh-cycle && pnpm run watch
