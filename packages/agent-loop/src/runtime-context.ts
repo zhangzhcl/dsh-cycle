@@ -3,7 +3,7 @@
  * working directory, reminders contributed by `context/` plugins). Ported from
  * upstream `packages/core/agent-loop/src/runtime-context.ts`.
  *
- * @module @dsh-pi/agent-loop-pi/runtime-context
+ * @module @dsh-cycle/agent-loop/runtime-context
  */
 
 import { createUserMessage } from '@deepseek-ai/dsh-llm'

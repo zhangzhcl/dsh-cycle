@@ -5,7 +5,7 @@
  * resume paths keep working. Adapted from upstream
  * `packages/core/agent-loop/src/agent.ts`.
  *
- * @module @dsh-pi/agent-loop-pi/agent
+ * @module @dsh-cycle/agent-loop/agent
  */
 
 import type {
@@ -41,7 +41,7 @@ import type { PromptAssembly } from '@deepseek-ai/dsh-system-prompt'
 import { ToolBatchExecutionError } from '@deepseek-ai/dsh-tools'
 import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import type { Context } from '@deepseek-ai/cordis'
-import { PiInbox, type InboxProjectionState } from './inbox.ts'
+import { CycleInbox, type InboxProjectionState } from './inbox.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
 
@@ -101,9 +101,9 @@ function abortedCancelCause(signal: AbortSignal): AgentCancelCause | undefined {
 }
 
 /** Drives one session through turn and step boundaries. */
-export class PiLoopAgent implements Agent {
+export class CycleLoopAgent implements Agent {
   readonly model: AgentModel
-  readonly inbox: PiInbox
+  readonly inbox: CycleInbox
   private phase: Phase
   private activityDone: Promise<void> = Promise.resolve()
 
@@ -139,7 +139,7 @@ export class PiLoopAgent implements Agent {
     this.scope = createScope(loopCtx, this)
     this.ctx = this.scope.ctx
     this.model = new AgentModel(projections.modelSelection, session, options)
-    this.inbox = new PiInbox(projections.inbox, session, this.dispatch)
+    this.inbox = new CycleInbox(projections.inbox, session, this.dispatch)
     this.phase = { kind: 'idle', lastTurn }
     this.runtimeContext = new RuntimeContextProjection(this.ctx, session)
   }

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 const upstream = resolve(root, '..')
-const overlay = resolve(root, 'profile', 'pi.cordis.yml')
+const overlay = resolve(root, 'profile', 'cycle.cordis.yml')
 
 const forwarded = process.argv.slice(2).filter(arg => arg !== '--skip-build')
 const appArgs = forwarded.length === 0 ? ['web'] : forwarded

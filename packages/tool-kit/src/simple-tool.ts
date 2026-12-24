@@ -4,7 +4,7 @@
  * content blocks directly. The generated definition keeps the full upstream
  * pipeline (policy, approval, guards, logging, UI replay).
  *
- * @module @dsh-pi/tool-kit/simple-tool
+ * @module @dsh-cycle/tool-kit/simple-tool
  */
 
 import { HarnessError } from '@deepseek-ai/dsh-llm'

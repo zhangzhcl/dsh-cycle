@@ -1,5 +1,5 @@
 {
-  "name": "@dsh-pi/tool-kit",
+  "name": "@dsh-cycle/tool-kit",
   "version": "0.0.1",
   "description": "pi-style tool authoring for DeepSeek Harness: defineSimpleTool plus a per-agent visible-tool allow list.",
   "type": "module",
@@ -14,7 +14,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib"
+    "lib",
+    "!lib/.tsbuildinfo"
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
@@ -31,9 +32,15 @@
     "@deepseek-ai/dsh-tools": "link:../../../packages/core/tools",
     "@deepseek-ai/dsh-util-values": "link:../../../packages/util/values",
     "@deepseek-ai/schemastery": "link:../../../vendor/schemastery",
-    "@dsh-pi/agent-loop-pi": "workspace:*",
+    "@dsh-cycle/agent-loop": "workspace:*",
     "@deepseek-ai/dsh-agent-loop-testkit": "link:../../../packages/test-support/agent-loop-testkit",
     "@deepseek-ai/dsh-session-persistence-jsonl": "link:../../../packages/session/session-persistence-jsonl",
     "tsx": "link:../../../node_modules/tsx"
+  },
+  "engines": {
+    "dsh": ">=0.4.0-alpha.1 <0.5.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@dsh-pi/root",
+  "name": "@dsh-cycle/root",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   "scripts": {
     "build": "tsc -b",
     "watch": "tsc -b -w",
-    "typecheck": "tsc -b && tsc -p packages/agent-loop-pi/tsconfig.tests.json && tsc -p packages/tool-kit/tsconfig.tests.json",
+    "typecheck": "tsc -b && tsc -p packages/agent-loop/tsconfig.tests.json && tsc -p packages/tool-kit/tsconfig.tests.json",
     "dev": "node scripts/dev.mjs",
     "verify": "node scripts/verify.mjs && pnpm run test && pnpm run smoke",
     "smoke": "node scripts/smoke.mjs",

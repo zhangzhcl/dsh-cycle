@@ -29,14 +29,14 @@ importers:
 
   bundle:
     dependencies:
-      '@dsh-pi/agent-loop-pi':
+      '@dsh-cycle/agent-loop':
         specifier: workspace:*
-        version: link:../packages/agent-loop-pi
-      '@dsh-pi/tool-kit':
+        version: link:../packages/agent-loop
+      '@dsh-cycle/tool-kit':
         specifier: workspace:*
         version: link:../packages/tool-kit
 
-  packages/agent-loop-pi:
+  packages/agent-loop:
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: link:../../../vendor/cordis
@@ -131,9 +131,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
-      '@dsh-pi/agent-loop-pi':
+      '@dsh-cycle/agent-loop':
         specifier: workspace:*
-        version: link:../agent-loop-pi
+        version: link:../agent-loop
       tsx:
         specifier: link:../../../node_modules/tsx
         version: link:../../../node_modules/tsx

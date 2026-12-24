@@ -1,4 +1,4 @@
-# dsh-pi overlay: apply with `pnpm dsh web --patch dsh-pi/profile/pi.cordis.yml`
+# dsh-cycle overlay: apply with `pnpm dsh web --patch dsh-cycle/profile/cycle.cordis.yml`
 # (run from the upstream root) or copy into a profile's cordis.patch.yml.
 #
 # Rows target bundle entries by `id`. A patch on an existing entry replaces
@@ -22,8 +22,8 @@
   disabled: true
 
 - insert:
-    - id: agent-loop-pi
-      name: ./../packages/agent-loop-pi/lib/index.js
+    - id: agent-loop-cycle
+      name: ./../packages/agent-loop/lib/index.js
       config:
         # 1 selects serial tool execution, like pi's `toolExecution: "sequential"`.
         maxParallelToolCalls: 10

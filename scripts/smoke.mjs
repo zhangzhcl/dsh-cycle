@@ -11,11 +11,11 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const piRoot = resolve(here, '..')
 const upstream = resolve(piRoot, '..')
-const piOverlay = resolve(piRoot, 'profile', 'pi.cordis.yml')
+const cycleOverlay = resolve(piRoot, 'profile', 'cycle.cordis.yml')
 const smokeOverlay = resolve(piRoot, 'profile', 'smoke.cordis.yml')
-const reply = 'dsh-pi smoke: the pi-style loop completed a tool round trip.'
+const reply = 'dsh-cycle smoke: the pi-style loop completed a tool round trip.'
 
-const home = mkdtempSync(resolve(tmpdir(), 'dsh-pi-smoke-'))
+const home = mkdtempSync(resolve(tmpdir(), 'dsh-cycle-smoke-'))
 let failed = false
 try {
   const run = spawnSync(
@@ -23,7 +23,7 @@ try {
     [
       '--import', 'tsx/esm', 'apps/cli/src/bin.ts',
       '--profile', 'headless',
-      '--patch', piOverlay, '--patch', smokeOverlay,
+      '--patch', cycleOverlay, '--patch', smokeOverlay,
       'Reply with exactly: hello', '--json',
     ],
     { cwd: upstream, encoding: 'utf8', env: { ...process.env, DSH_HOME: home }, timeout: 180_000 },
@@ -50,7 +50,7 @@ try {
     ['upstream agent-loop stayed inactive', !/agent-loop/.test(err)],
   ]
   for (const [label, ok] of checks) {
-    process.stdout.write(`[dsh-pi smoke] ${ok ? 'ok  ' : 'FAIL'} ${label}\n`)
+    process.stdout.write(`[dsh-cycle smoke] ${ok ? 'ok  ' : 'FAIL'} ${label}\n`)
     failed ||= !ok
   }
   if (failed && !process.argv.includes('--verbose')) {

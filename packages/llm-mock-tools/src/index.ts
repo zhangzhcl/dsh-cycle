@@ -3,7 +3,7 @@
  * call of a session emits one `read` tool call; once the history ends with a
  * tool result, every call answers with the configured text.
  *
- * @module @dsh-pi/llm-mock-tools
+ * @module @dsh-cycle/llm-mock-tools
  */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -26,7 +26,7 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  reply: z.string().min(1).default('dsh-pi mock-tools: tool round trip complete.'),
+  reply: z.string().min(1).default('dsh-cycle mock-tools: tool round trip complete.'),
   filePath: z.string().min(1).default('package.json'),
 })
 

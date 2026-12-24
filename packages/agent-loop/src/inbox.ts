@@ -4,7 +4,7 @@
  * owns the same durable `agent/inbox/spliced` protocol the Web UI, fork and
  * resume paths already read.
  *
- * @module @dsh-pi/agent-loop-pi/inbox
+ * @module @dsh-cycle/agent-loop/inbox
  */
 
 import type { MessageId } from '@deepseek-ai/dsh-llm'
@@ -135,7 +135,7 @@ export const inboxProjectionDefinition = {
  * @param session - session whose durable events store pending input.
  * @param dispatch - agent-scoped notifications for Inbox lifecycle events.
  */
-export class PiInbox implements InboxContract {
+export class CycleInbox implements InboxContract {
   /** Whether {@link clear} discarded the batch taken by the latest {@link claim}. */
   private claimDiscarded = false
 

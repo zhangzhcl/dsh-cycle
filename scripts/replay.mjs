@@ -30,7 +30,7 @@ const upstream = resolve(piRoot, '..')
 const snapshotsRoot = join(upstream, 'snapshots', 'session')
 const dshBin = join(upstream, 'apps', 'cli', 'src', 'bin.ts')
 const tsconfigPath = join(upstream, 'tsconfig.base.json')
-const piOverlay = join(piRoot, 'profile', 'loop-only.cordis.yml')
+const cycleOverlay = join(piRoot, 'profile', 'loop-only.cordis.yml')
 
 const args = process.argv.slice(2)
 const verbose = args.includes('--verbose')
@@ -198,13 +198,13 @@ async function runOnce(label, scenario, withPiDriver) {
     join(compositionOwner, 'cordis.snapshot.yml'),
     ...(model === undefined ? [] : [join(snapshotsRoot, 'text-turn', 'model.cordis.yml')]),
     ...(existsSync(join(dir, 'runtime.cordis.yml')) ? [join(dir, 'runtime.cordis.yml')] : []),
-    ...(withPiDriver ? [piOverlay] : []),
+    ...(withPiDriver ? [cycleOverlay] : []),
   ]
   const patchRoot = '.snapshot-patches'
   const patches = patchSources.map((source, index) => join(patchRoot, `${String(index)}-${basename(source)}`))
   const reason = lastTurnReason(fixtureLog)
   const expectedExitCode = reason === undefined || reason.kind === 'completed' ? 0 : 1
-  const cwd = await mkdtemp(join(tmpdir(), 'dsh-pi-replay-'))
+  const cwd = await mkdtemp(join(tmpdir(), 'dsh-cycle-replay-'))
   let result
   try {
     result = await runLoaderSmoke({

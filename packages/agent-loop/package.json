@@ -1,5 +1,5 @@
 {
-  "name": "@dsh-pi/agent-loop-pi",
+  "name": "@dsh-cycle/agent-loop",
   "version": "0.0.1",
   "description": "pi-style agent driver for DeepSeek Harness: a two-level turn/step loop registered as the ctx.agents factory, emitting the standard durable session events.",
   "type": "module",
@@ -14,7 +14,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib"
+    "lib",
+    "!lib/.tsbuildinfo"
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
@@ -50,5 +51,11 @@
     "@deepseek-ai/dsh-agent-loop-testkit": "link:../../../packages/test-support/agent-loop-testkit",
     "@deepseek-ai/dsh-session-persistence-jsonl": "link:../../../packages/session/session-persistence-jsonl",
     "tsx": "link:../../../node_modules/tsx"
+  },
+  "engines": {
+    "dsh": ">=0.4.0-alpha.1 <0.5.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

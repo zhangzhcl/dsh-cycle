@@ -1,5 +1,5 @@
 {
-  "name": "@dsh-pi/llm-mock-tools",
+  "name": "@dsh-cycle/llm-mock-tools",
   "version": "0.0.1",
   "description": "Dev-only keyless model route for smoke tests: the first call requests one `read` tool call, the next answers with fixed text.",
   "type": "module",

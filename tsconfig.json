@@ -1,7 +1,7 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/agent-loop-pi" },
+    { "path": "packages/agent-loop" },
     { "path": "packages/tool-kit" },
     { "path": "packages/llm-mock-tools" },
     { "path": "bundle" }

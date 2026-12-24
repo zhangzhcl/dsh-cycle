@@ -1,4 +1,4 @@
-# @dsh-pi/bundle - layered over dsh-base by a profile that lists this bundle.
+# @dsh-cycle/bundle - layered over dsh-base by a profile that lists this bundle.
 # Rows address base entries by id; `disabled: true` unloads the plugin, and a
 # patch on an existing entry replaces its whole config.
 
@@ -17,13 +17,13 @@
   disabled: true
 
 - insert:
-    - id: agent-loop-pi
-      name: '@dsh-pi/agent-loop-pi'
+    - id: agent-loop-cycle
+      name: '@dsh-cycle/agent-loop'
       config:
         # 1 selects serial tool execution, like pi's `toolExecution: "sequential"`.
         maxParallelToolCalls: 10
     - id: tool-kit
-      name: '@dsh-pi/tool-kit'
+      name: '@dsh-cycle/tool-kit'
       config:
         # Hidden from the model; subagent spawning (`subagent`, `subagent_fork`)
         # and the automatic completion notices keep working.

@@ -10,7 +10,7 @@ import type { Agent, AgentHandle, AgentOptions } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
-import AgentLoopPi, { type Config } from '../lib/index.js'
+import AgentLoopCycle, { type Config } from '../lib/index.js'
 import { MockAdapter } from './mock-adapter.ts'
 
 export const MOCK_ROUTE: AgentOptions = { provider: 'mock', model: 'mock' }
@@ -30,7 +30,7 @@ export async function mountHarness(options: HarnessOptions): Promise<Context> {
   if (options.persistenceRoot !== undefined) {
     await ctx.plugin(JsonlSessionPersistence, { root: options.persistenceRoot })
   }
-  await ctx.plugin(AgentLoopPi, { maxParallelToolCalls: 10, ...options.config })
+  await ctx.plugin(AgentLoopCycle, { maxParallelToolCalls: 10, ...options.config })
   ctx.llm.registerAdapter(['mock'], options.adapter)
   return ctx
 }

@@ -8,8 +8,8 @@ import { describe, it } from 'node:test'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import ToolKit, { defineSimpleTool, jsonSchema } from '../lib/index.js'
-import { createAgent, mountHarness, send, waitForIdle } from '../../agent-loop-pi/tests/harness.ts'
-import { MockAdapter, textResponse } from '../../agent-loop-pi/tests/mock-adapter.ts'
+import { createAgent, mountHarness, send, waitForIdle } from '../../agent-loop/tests/harness.ts'
+import { MockAdapter, textResponse } from '../../agent-loop/tests/mock-adapter.ts'
 
 const noExec = {} as ToolRunContext
 

@@ -1,9 +1,9 @@
 /**
- * pi-style agent-loop plugin: creates scoped {@link PiLoopAgent}s, publishes
+ * pi-style agent-loop plugin: creates scoped {@link CycleLoopAgent}s, publishes
  * them through the agent/session registries, and owns their ordered teardown.
  * Adapted from upstream `packages/core/agent-loop/src/index.ts`.
  *
- * @module @dsh-pi/agent-loop-pi
+ * @module @dsh-cycle/agent-loop
  */
 
 import { Context, FiberState, Service } from '@deepseek-ai/cordis'
@@ -25,7 +25,7 @@ import { SessionPreparation } from '@deepseek-ai/dsh-session-store'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
-import { PiLoopAgent } from './agent.ts'
+import { CycleLoopAgent } from './agent.ts'
 import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
 
 /** Fiber states that cannot own or serve a new lifecycle. */
@@ -137,7 +137,7 @@ interface AgentInitializationOptions {
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    agentLoopPi: AgentLoopPi
+    agentLoopCycle: AgentLoopCycle
   }
 }
 
@@ -155,7 +155,7 @@ const profileConfig = z.object({
 })
 
 /** pi-style agent driver service that registers its creation factory on `ctx.agents`. */
-export class AgentLoopPi extends Service {
+export class AgentLoopCycle extends Service {
   static inject = ['agents', 'sessions', 'llm', 'tools', 'systemPrompt', 'sessionProjections', 'sessionData']
 
   static Config: z<{ maxParallelToolCalls?: number }, Config> = profileConfig
@@ -175,7 +175,7 @@ export class AgentLoopPi extends Service {
   private inboxProjectionHandle!: ProjectionHandle<InboxProjectionState>
 
   constructor(ctx: Context, config: Config) {
-    super(ctx, 'agentLoopPi')
+    super(ctx, 'agentLoopCycle')
     this.config = config
     this.ownership = new FactoryOwnership(ctx.fiber)
     this.runtime = { ctx }
@@ -185,10 +185,10 @@ export class AgentLoopPi extends Service {
     const ctx = this.runtime.ctx
     const ownership = this.ownership
     // Agent projections remain readable until teardown finishes.
-    ctx.effect(() => () => ownership.dispose(), 'agentLoopPi.transactions()')
+    ctx.effect(() => () => ownership.dispose(), 'agentLoopCycle.transactions()')
     this.modelProjectionHandle = await ctx.sessionProjections.register(modelSelectionProjectionDefinition)
     this.inboxProjectionHandle = await ctx.sessionProjections.register(inboxProjectionDefinition)
-    ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoopPi.setFactory()')
+    ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoopCycle.setFactory()')
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
   }
@@ -215,7 +215,7 @@ export class AgentLoopPi extends Service {
     callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
     this.ownership.signal.addEventListener('abort', onFactoryTeardown, { once: true })
 
-    let machine: PiLoopAgent | undefined
+    let machine: CycleLoopAgent | undefined
     let detachSession: (() => void) | undefined
     let detachAgent: (() => void) | undefined
     let disposing: Promise<void> | undefined
@@ -287,7 +287,7 @@ export class AgentLoopPi extends Service {
       }
       const maxParallelToolCalls = this.config.maxParallelToolCalls
       unfollowOwner = ownerCtx.effect(function* () {
-        const created = machine = new PiLoopAgent(
+        const created = machine = new CycleLoopAgent(
           loopCtx, id, agentOptions, session,
           projections,
           lastTurn, abort.signal, maxParallelToolCalls,
@@ -298,7 +298,7 @@ export class AgentLoopPi extends Service {
           unfollowScope = loopCtx.effect(function* () {
             yield created.scope.rawDispose
             yield () => teardown()
-          }, `agentLoopPi.scope(${id})`)
+          }, `agentLoopCycle.scope(${id})`)
         }
         yield async () => {
           abort.abort(new Error(`agent "${id}" setup aborted: owner disposed during setup`))
@@ -308,7 +308,7 @@ export class AgentLoopPi extends Service {
             await unfollowScope?.()
           }
         }
-      }, `agentLoopPi.lifecycle(${id})`)
+      }, `agentLoopCycle.lifecycle(${id})`)
     } catch (error: unknown) {
       machineReady.resolve()
       untrack()
@@ -398,7 +398,7 @@ export class AgentLoopPi extends Service {
       if (acquiring) {
         ownerAbort.abort(new Error(`agent "${sessionId}" setup aborted: owner disposed during setup`))
       }
-    }, 'agentLoopPi.acquire()')
+    }, 'agentLoopCycle.acquire()')
     try {
       fused.throwIfAborted()
       if (request.kind === 'resume') return await ctx.sessionData.open(sessionId, { mode: 'write', signal: fused })
@@ -438,4 +438,4 @@ export class AgentLoopPi extends Service {
   }
 }
 
-export default AgentLoopPi
+export default AgentLoopCycle

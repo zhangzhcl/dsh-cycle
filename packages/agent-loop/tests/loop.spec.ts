@@ -16,7 +16,7 @@ import { MockAdapter, textResponse, toolCallResponse } from './mock-adapter.ts'
 
 const dirs: string[] = []
 async function tempDir(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'dsh-pi-'))
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-cycle-'))
   dirs.push(dir)
   return dir
 }

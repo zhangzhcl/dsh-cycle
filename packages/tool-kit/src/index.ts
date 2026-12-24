@@ -2,7 +2,7 @@
  * pi-style tool kit: {@link defineSimpleTool} for authoring and a per-agent
  * visible-tool allow list applied through the standard `ctx.tools.restrict()`.
  *
- * @module @dsh-pi/tool-kit
+ * @module @dsh-cycle/tool-kit
  */
 
 import { Service, type Context } from '@deepseek-ai/cordis'
@@ -44,7 +44,7 @@ export class ToolKit extends Service {
   readonly config: Config
 
   constructor(ctx: Context, config: Config) {
-    super(ctx, 'toolKitPi')
+    super(ctx, 'toolKitCycle')
     this.config = config
   }
 

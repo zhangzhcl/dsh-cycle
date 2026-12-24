@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
 const label = resolve(root).split(/[\\/]/).pop() ?? 'harness-overlay'
-const overlayPath = join(root, 'profile', 'pi.cordis.yml')
+const overlayPath = join(root, 'profile', 'cycle.cordis.yml')
 const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh')
 
 const args = process.argv.slice(2)
