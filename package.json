@@ -17,7 +17,9 @@
     "smoke": "node scripts/smoke.mjs",
     "test": "node --import tsx/esm --test \"packages/*/tests/*.spec.ts\"",
     "replay": "node scripts/replay.mjs",
-    "oracle": "node scripts/replay.mjs"
+    "oracle": "node scripts/replay.mjs",
+    "install:overlay": "node scripts/install-overlay.mjs",
+    "remove:overlay": "node scripts/install-overlay.mjs --remove"
   },
   "devDependencies": {
     "@types/node": "link:../node_modules/@types/node",

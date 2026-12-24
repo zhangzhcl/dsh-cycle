@@ -1,21 +1,32 @@
 #!/usr/bin/env node
-// Launch the upstream `dsh` CLI with the dsh-pi overlay. The launcher always
-// lives upstream; this script only fixes cwd and the `--patch` argument.
+// Build this workspace incrementally (no-op when nothing changed, a second or
+// so), then launch the upstream `dsh` CLI with the overlay. The launcher always
+// lives upstream; this script only fixes cwd, the build, and the `--patch`.
 //
-//   pnpm dev                                  -> dsh web --patch <overlay>
-//   pnpm dev -- --profile headless "task"     -> dsh --profile headless "task" --patch <overlay>
-//   pnpm dev -- web --dump-config             -> compose and print the tree, then exit
-import { spawn } from 'node:child_process'
+//   pnpm dev                                  # build, then dsh web --patch <overlay>
+//   pnpm dev -- --profile headless "task"     # other profiles
+//   pnpm dev -- web --no-open --dump-config   # forwarded options
+//   pnpm dev -- --skip-build -- web           # skip the incremental build
+import { spawn, spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const piRoot = resolve(here, '..')
-const upstream = resolve(piRoot, '..')
-const overlay = resolve(piRoot, 'profile', 'pi.cordis.yml')
+const root = resolve(here, '..')
+const upstream = resolve(root, '..')
+const overlay = resolve(root, 'profile', 'pi.cordis.yml')
 
-const forwarded = process.argv.slice(2)
+const forwarded = process.argv.slice(2).filter(arg => arg !== '--skip-build')
 const appArgs = forwarded.length === 0 ? ['web'] : forwarded
+
+if (!process.argv.slice(2).includes('--skip-build')) {
+  const tsc = resolve(upstream, 'node_modules', 'typescript', 'bin', 'tsc')
+  const build = spawnSync(process.execPath, [tsc, '-b'], { cwd: root, stdio: 'inherit' })
+  if (build.status !== 0) {
+    process.stderr.write('[dev] build failed; run with --skip-build to launch the previous lib/ anyway\n')
+    process.exit(build.status ?? 1)
+  }
+}
 
 // `--patch` is a launcher option and must precede the app command's own
 // options (`dsh web --no-open --patch x` is rejected as an unknown option),
